@@ -36,6 +36,17 @@
   input[type=text] { width: 100%; padding: 16px; font-size: 18px; border: 2px solid #ccc;
     border-radius: 12px; outline: none; text-transform: uppercase; }
   input[type=text]:focus { border-color: #e5322d; }
+  .found-box { display: none; margin-top: 14px; padding: 16px; border-radius: 12px;
+    background: #e6f4ea; color: #14532d; font-size: 16px; font-weight: 600; }
+  .choice-wrap { display: none; margin-top: 14px; }
+  .choice-title { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+  .choice-btn { display: block; width: 100%; padding: 18px 16px; margin-bottom: 10px;
+    border: 2px solid #ccc; border-radius: 12px; background: #fff;
+    font-size: 19px; font-weight: 700; color: #222; cursor: pointer; text-align: left; }
+  .choice-btn small { display: block; font-size: 14px; font-weight: 400; color: #777; margin-top: 2px; }
+  .choice-btn.selected { border-color: #e5322d; background: #fdf0ef; }
+  #fallbackBox { display: none; margin-top: 14px; padding: 16px; border: 1px solid #e3e3e3;
+    border-radius: 12px; background: #fafafa; }
   .consent { font-size: 14px; color: #555; text-align: center; margin: 26px 0 12px; }
   #goBtn { display: block; width: 100%; padding: 22px 16px; border: 0; border-radius: 14px;
     background: #e5322d; color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; }
@@ -74,16 +85,24 @@
       <div class="num">2</div>
       <div>
         <div class="step-title">PDF daalo</div>
-        <div class="step-hint">Jis PDF par sign lagana hai, wo chuno</div>
+        <div class="step-hint">Jis PDF par sign lagana hai, wo chuno — sign ki jagah apne aap mil jayegi</div>
       </div>
     </div>
     <label class="big-btn" for="pdfInput">PDF chuno
       <small>Sirf PDF chalegi</small></label>
     <input type="file" id="pdfInput" accept="application/pdf,.pdf">
     <p class="file-ok" id="pdfOk"></p>
-    <label class="field" for="nameInput">PDF me naam kaisa likha hai?</label>
-    <input type="text" id="nameInput" placeholder="YOUR NAME" autocomplete="off">
-    <p class="step-hint" style="margin-top:6px">Sign usi naam ke upar lagega. Naam bilkul waisa likho jaisa PDF me chhapa hai.</p>
+    <div class="found-box" id="foundBox"></div>
+    <div class="choice-wrap" id="choiceWrap">
+      <p class="choice-title">PDF me ek se zyada sign ki jagah mili. Ye sign kiska hai?</p>
+      <div id="choiceBtns"></div>
+    </div>
+    <div id="fallbackBox">
+      <p style="font-size:16px;font-weight:600">Sign ki jagah apne aap nahi mili.</p>
+      <p class="step-hint" style="margin-top:4px">Koi baat nahi — PDF me naam jaisa chhapa hai, waisa yahan likh do. Sign usi naam ke upar lagega.</p>
+      <label class="field" for="nameInput">PDF me chhapa naam</label>
+      <input type="text" id="nameInput" placeholder="YOUR NAME" autocomplete="off">
+    </div>
   </section>
 
   <section class="step" id="step3">
@@ -116,11 +135,19 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 var KEYWORDS = {director:1, din:1, signature:1, signatory:1, designation:1,
                 proprietor:1, partner:1, authorised:1, authorized:1};
 var signPngBytes = null, signAspect = 2.5, pdfBytes = null, pdfName = "signed.pdf";
+var pageWords = null;        // [{page, words}] from pdf.js, cached after PDF load
+var detectedGroups = [];     // [{name, spots:[{page,x,x1,yBase,height,score}]}]
+var chosenGroup = null;      // group the user picked (or the only one found)
+var detectionDone = false;
 
 function $(id){ return document.getElementById(id); }
 function showMsg(text, ok){ var m = $("msg"); m.textContent = text; m.className = ok ? "ok" : "err"; }
 function clearMsg(){ var m = $("msg"); m.textContent = ""; m.className = ""; }
-function refreshGo(){ $("goBtn").disabled = !(signPngBytes && pdfBytes && $("nameInput").value.trim()); }
+function refreshGo(){
+  var ready = signPngBytes && pdfBytes && detectionDone &&
+    (chosenGroup || $("nameInput").value.trim());
+  $("goBtn").disabled = !ready;
+}
 
 /* Step 1: ink extraction — same principle as Python extract.py */
 function extractInk(img){
@@ -190,10 +217,51 @@ $("signInput").addEventListener("change", function(e){
   img.src = URL.createObjectURL(file);
 });
 
-/* Step 2: PDF */
+/* Step 2: PDF — load it, then AUTO-find the signature blocks */
+function resetDetection(){
+  pageWords = null; detectedGroups = []; chosenGroup = null; detectionDone = false;
+  $("foundBox").style.display = "none";
+  $("choiceWrap").style.display = "none";
+  $("choiceBtns").innerHTML = "";
+  $("fallbackBox").style.display = "none";
+  $("nameInput").value = "";
+}
+function showDetection(){
+  detectionDone = true;
+  if (detectedGroups.length === 1){
+    chosenGroup = detectedGroups[0];
+    var n = chosenGroup.spots.length;
+    $("foundBox").textContent = "Sign ki jagah mil gayi: " + chosenGroup.name +
+      (n > 1 ? " (" + n + " jagah sign lagega)" : "") + ". Naam likhne ki zaroorat nahi.";
+    $("foundBox").style.display = "block";
+  } else if (detectedGroups.length > 1){
+    $("choiceWrap").style.display = "block";
+    detectedGroups.forEach(function(g){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "choice-btn";
+      b.textContent = g.name;
+      var small = document.createElement("small");
+      small.textContent = g.spots.length > 1
+        ? g.spots.length + " jagah sign lagega" : "1 jagah sign lagega";
+      b.appendChild(small);
+      b.addEventListener("click", function(){
+        chosenGroup = g;
+        Array.prototype.forEach.call($("choiceBtns").children, function(c){
+          c.classList.remove("selected");
+        });
+        b.classList.add("selected");
+        clearMsg(); refreshGo();
+      });
+      $("choiceBtns").appendChild(b);
+    });
+  } else {
+    $("fallbackBox").style.display = "block";
+  }
+  refreshGo();
+}
 $("pdfInput").addEventListener("change", function(e){
   var file = e.target.files[0]; if (!file) return;
-  clearMsg();
+  clearMsg(); resetDetection();
   if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf"){
     pdfBytes = null;
     showMsg("Ye PDF nahi hai. PDF file chahiye — Word/DOC ho toh pehle PDF bana lo.", false);
@@ -202,10 +270,34 @@ $("pdfInput").addEventListener("change", function(e){
   file.arrayBuffer().then(function(buf){
     pdfBytes = new Uint8Array(buf);
     pdfName = file.name.replace(/\.pdf$/i, "") + "-signed.pdf";
-    $("pdfOk").textContent = "PDF mil gayi: " + file.name;
+    $("pdfOk").textContent = "PDF mil gayi: " + file.name + " — sign ki jagah dhoondh raha hoon...";
     $("pdfOk").style.display = "block";
-    $("step2").classList.add("done");
     refreshGo();
+    return pdfjsLib.getDocument({data: pdfBytes.slice()}).promise.then(function(doc){
+      var jobs = [];
+      for (var p = 1; p <= doc.numPages; p++){
+        (function(p){
+          jobs.push(doc.getPage(p).then(function(page){
+            return page.getTextContent().then(function(tc){
+              return {page: p - 1, words: wordsFromTextItems(tc.items)};
+            });
+          }));
+        })(p);
+      }
+      return Promise.all(jobs);
+    });
+  }).then(function(pages){
+    pageWords = pages;
+    detectedGroups = detectSignatories(pages);
+    $("pdfOk").textContent = "PDF mil gayi: " + file.name;
+    $("step2").classList.add("done");
+    showDetection();
+  }).catch(function(){
+    /* Scanned/photo PDF or unreadable text: never dead-end, show fallback */
+    pageWords = []; detectedGroups = [];
+    $("pdfOk").textContent = "PDF mil gayi: " + file.name;
+    showDetection();
+    showMsg("PDF ke andar ka text padh nahi paya (scan/photo wali PDF ho sakti hai). Neeche naam likh kar try karo.", false);
   });
 });
 $("nameInput").addEventListener("input", refreshGo);
@@ -230,7 +322,8 @@ function wordsFromTextItems(items){
   });
   return words;
 }
-function cleanWord(s){ return s.toUpperCase().replace(/^[.,:]+|[.,:]+$/g, ""); }
+/* DETECT-BEGIN pure functions (no DOM) — tested headlessly in Node */
+function cleanWord(s){ return s.toUpperCase().replace(/^[.,:()]+|[.,:()]+$/g, ""); }
 function findNameSpots(words, name){
   var target = name.trim().toUpperCase().split(/\s+/).map(cleanWord);
   var upper = words.map(function(w){ return cleanWord(w.text); });
@@ -252,39 +345,166 @@ function findNameSpots(words, name){
   return scored.length ? scored : spots;
 }
 
+/* AUTO detection: find signature blocks without the user typing a name.
+   A block = a printed name line with signature keywords nearby
+   (Director / DIN / Signature / Signatory / Proprietor / Partner /
+   Authorised Signatory below it, or a "For <company>" line above it).
+   Table mentions (name in a row with numbers/other columns, no keywords
+   below) score too low and are dropped. */
+var KW_WEIGHT = {director:2, din:2, signature:2, signatory:2, proprietor:2,
+                 partner:2, authorised:1, authorized:1, designation:1};
+var NOT_NAME = {BOARD:1, DIRECTOR:1, DIRECTORS:1, REPORT:1, STATEMENT:1,
+  BALANCE:1, SHEET:1, PROFIT:1, LOSS:1, NOTES:1, COMPANY:1, LIMITED:1,
+  PRIVATE:1, LTD:1, PVT:1, INDIA:1, DATE:1, PLACE:1, MUMBAI:1, DELHI:1,
+  SIGNATURE:1, SIGNATORY:1, AUTHORISED:1, AUTHORIZED:1, PROPRIETOR:1,
+  PARTNER:1, DESIGNATION:1, DIN:1, FOR:1, THE:1, AND:1, OF:1, TO:1,
+  JANUARY:1, FEBRUARY:1, MARCH:1, APRIL:1, MAY:1, JUNE:1, JULY:1,
+  AUGUST:1, SEPTEMBER:1, OCTOBER:1, NOVEMBER:1, DECEMBER:1, SHARES:1,
+  SHARE:1, CAPITAL:1, TOTAL:1, NAME:1, ADDRESS:1, REGISTERED:1, OFFICE:1};
+
+function kwOf(text){
+  var k = text.toLowerCase().replace(/^[.,:()\-]+|[.,:()\-]+$/g, "");
+  return KW_WEIGHT[k] ? k : null;
+}
+/* Group words into lines (same baseline), then split each line into
+   column segments where the horizontal gap is large — so two signatories
+   side by side, or table cells, stay separate. */
+function lineSegments(words){
+  var sorted = words.slice().sort(function(a, b){
+    return (b.yBase - a.yBase) || (a.x - b.x);
+  });
+  var lines = [];
+  sorted.forEach(function(w){
+    var line = lines.length ? lines[lines.length - 1] : null;
+    if (!line || Math.abs(line.yBase - w.yBase) > 3){
+      line = {yBase: w.yBase, words: []};
+      lines.push(line);
+    }
+    line.words.push(w);
+  });
+  var segments = [];
+  lines.forEach(function(line){
+    var ws = line.words.slice().sort(function(a, b){ return a.x - b.x; });
+    var seg = null;
+    ws.forEach(function(w){
+      if (!seg || w.x - seg.x1 > 60){
+        seg = {yBase: line.yBase, x: w.x, x1: w.x1, height: w.height, words: []};
+        segments.push(seg);
+      }
+      seg.words.push(w);
+      seg.x1 = Math.max(seg.x1, w.x1);
+      seg.height = Math.max(seg.height, w.height);
+    });
+  });
+  return segments;
+}
+function nameCandidate(seg){
+  if (seg.words.length < 1 || seg.words.length > 4) return null;
+  var tokens = [], paren = false, allCaps = true;
+  for (var i = 0; i < seg.words.length; i++){
+    var raw = seg.words[i].text;
+    if (/[()]/.test(raw)) paren = true;
+    var t = cleanWord(raw);
+    if (!/^[A-Z][A-Z.'\-]*$/.test(t)) return null;      // letters only, no digits
+    if (NOT_NAME[t]) return null;
+    if (t.length < 2 && !/\./.test(raw)) return null;   // lone letter, not initial
+    if (raw.replace(/[^A-Za-z]/g, "") !== raw.replace(/[^A-Za-z]/g, "").toUpperCase())
+      allCaps = false;
+    tokens.push(t);
+  }
+  return {name: tokens.join(" "), tokens: tokens, paren: paren, allCaps: allCaps};
+}
+function detectSignatories(pagesWords){
+  var groups = {};   // normalised name -> {name, tokens, spots:[]}
+  pagesWords.forEach(function(pw){
+    var words = pw.words;
+    lineSegments(words).forEach(function(seg){
+      var cand = nameCandidate(seg);
+      if (!cand) return;
+      var score = 0, seenKw = {};
+      words.forEach(function(w){
+        var kw = kwOf(w.text);
+        if (kw){
+          var below = seg.yBase - w.yBase;      // keyword under the name
+          if (below > 2 && below < 85 && Math.abs(w.x - seg.x) < 110 && !seenKw[kw]){
+            seenKw[kw] = 1; score += KW_WEIGHT[kw];
+          }
+          var above = w.yBase - seg.yBase;      // "Authorised Signatory:" over name
+          if (above > 2 && above < 40 && Math.abs(w.x - seg.x) < 110 &&
+              (kw === "signatory" || kw === "signature" || kw === "authorised" ||
+               kw === "authorized") && !seenKw["above:" + kw]){
+            seenKw["above:" + kw] = 1; score += 2;
+          }
+        }
+      });
+      /* "For <Company>" line above the name = classic CA signature block */
+      var forAbove = words.some(function(w){
+        return cleanWord(w.text) === "FOR" &&
+          w.yBase - seg.yBase > 2 && w.yBase - seg.yBase < 110 &&
+          Math.abs(w.x - seg.x) < 110;
+      });
+      if (forAbove) score += 2;
+      if (cand.paren) score += 1;
+      if (cand.allCaps) score += 1;
+      if (score < 3) return;                    // table/plain mentions die here
+      var g = groups[cand.name] ||
+        (groups[cand.name] = {name: cand.name, tokens: cand.tokens, spots: []});
+      var dup = g.spots.some(function(s){
+        return s.page === pw.page && Math.abs(s.yBase - seg.yBase) < 3 &&
+               Math.abs(s.x - seg.x) < 3;
+      });
+      if (!dup) g.spots.push({page: pw.page, x: seg.x, x1: seg.x1,
+                              yBase: seg.yBase, height: seg.height, score: score});
+    });
+  });
+  /* Merge a short form into the full name ("HARSH" into "HARSH KUMAR") */
+  var list = Object.keys(groups).map(function(k){ return groups[k]; });
+  list.sort(function(a, b){ return b.tokens.length - a.tokens.length; });
+  var merged = [];
+  list.forEach(function(g){
+    var host = null;
+    merged.forEach(function(m){
+      if (g.tokens.every(function(t){ return m.tokens.indexOf(t) >= 0; })) host = m;
+    });
+    if (host) host.spots = host.spots.concat(g.spots);
+    else merged.push(g);
+  });
+  merged.forEach(function(g){
+    g.spots.sort(function(a, b){ return (a.page - b.page) || (b.yBase - a.yBase); });
+  });
+  return merged;
+}
+/* DETECT-END */
+
 $("goBtn").addEventListener("click", function(){
-  var name = $("nameInput").value.trim();
-  if (!signPngBytes || !pdfBytes || !name) return;
+  if (!signPngBytes || !pdfBytes || !detectionDone) return;
+  /* Spots: auto-detected group the user confirmed, else typed-name fallback */
+  var spots = [];
+  if (chosenGroup){
+    spots = chosenGroup.spots;
+  } else {
+    var name = $("nameInput").value.trim();
+    if (!name) return;
+    (pageWords || []).forEach(function(pw){
+      findNameSpots(pw.words, name).forEach(function(s){
+        spots.push({page: pw.page, x: s.x, x1: s.x1, yBase: s.yBase, height: s.height});
+      });
+    });
+  }
   var btn = $("goBtn");
   btn.disabled = true; btn.textContent = "Sign lag raha hai...";
   clearMsg();
-  var pdfForRead = pdfBytes.slice();
-  pdfjsLib.getDocument({data: pdfForRead}).promise.then(function(doc){
-    var jobs = [];
-    for (var p = 1; p <= doc.numPages; p++){
-      (function(p){
-        jobs.push(doc.getPage(p).then(function(page){
-          return page.getTextContent().then(function(tc){
-            return {page: p - 1, spots: findNameSpots(wordsFromTextItems(tc.items), name)};
-          });
-        }));
-      })(p);
-    }
-    return Promise.all(jobs);
-  }).then(function(results){
-    var total = results.reduce(function(n, r){ return n + r.spots.length; }, 0);
-    if (!total) throw new Error("PDF me ye naam nahi mila. Naam bilkul waisa likho jaisa PDF me chhapa hai — spelling check karo.");
+  Promise.resolve().then(function(){
+    if (!spots.length) throw new Error("PDF me ye naam nahi mila. Naam bilkul waisa likho jaisa PDF me chhapa hai — spelling check karo.");
     return PDFLib.PDFDocument.load(pdfBytes).then(function(out){
       return out.embedPng(signPngBytes).then(function(png){
         var pages = out.getPages();
-        results.forEach(function(r){
-          r.spots.forEach(function(s){
-            var w = 115, h = w / signAspect;
-            if (h > 40){ h = 40; w = h * signAspect; }
-            pages[r.page].drawImage(png, {x: s.x - 5, y: s.yBase + s.height + 2, width: w, height: h});
-          });
+        spots.forEach(function(s){
+          var w = 115, h = w / signAspect;
+          if (h > 40){ h = 40; w = h * signAspect; }
+          pages[s.page].drawImage(png, {x: s.x - 5, y: s.yBase + s.height + 2, width: w, height: h});
         });
-        return out.save().then(function(bytes){ return {bytes: bytes, total: total}; });
+        return out.save().then(function(bytes){ return {bytes: bytes, total: spots.length}; });
       });
     });
   }).then(function(res){
