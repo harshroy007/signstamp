@@ -93,41 +93,47 @@ function extractInk(img){
   var ctx = cv.getContext("2d", {willReadFrequently:true});
   ctx.drawImage(img, 0, 0, w, h);
   var data = ctx.getImageData(0, 0, w, h), px = data.data;
-  /* Strict ink rules (learned from real photos): blue pen needs STRONG blue
-     dominance (b-r large) + blue above green + not bright; black pen needs
-     very dark AND neutral. Shadow / blue-tinted paper fails both.
-     If ink still covers >20% of the photo, it is background, not ink:
-     raise thresholds and retry. */
-  var levels = [[35,95],[45,85],[55,75],[70,65],[90,55]];
+  /* Exact evening method (sign_lib.py): blue score, alpha ramp, ink
+     normalized to fixed dark blue — original pixel colors are thrown
+     away, so paper/shadow wash cannot show. Adaptive safety only:
+     if strong pixels cover an absurd share (blue-tinted photo), raise
+     the offset until coverage is sane. */
+  var offsets = [18, 30, 40, 50, 60, 70];
   var alpha = new Uint8Array(w*h), strong = [];
-  for (var L = 0; L < levels.length; L++){
-    var bt = levels[L][0], dt = levels[L][1];
-    strong = [];
+  for (var L = 0; L < offsets.length; L++){
+    var off = offsets[L]; strong = [];
     for (var i = 0, p = 0; i < px.length; i += 4, p++){
       var r = px[i], g = px[i+1], b = px[i+2];
-      var ba = (b - g >= 12 && r <= 155) ? Math.max(0, Math.min(255, ((b - r) - bt) * 6)) : 0;
-      var da = (Math.abs(b - r) < 18 && Math.abs(g - r) < 18)
-        ? Math.max(0, Math.min(255, (dt - Math.max(r, g, b)) * 6)) : 0;
-      var a = Math.max(ba, da);
+      var score = (b - r) + Math.floor((b - g) / 2);
+      var a = Math.max(0, Math.min(255, (score - off) * 6));
       alpha[p] = a;
-      if (a > 120) strong.push(p);
+      if (a > 40) strong.push(p);
     }
-    if (strong.length / (w*h) <= 0.20) break;
+    if (strong.length / (w*h) <= 0.01) break;
+  }
+  var inkR = 20, inkG = 30, inkB = 140;
+  if (strong.length / (w*h) < 0.002){
+    /* Black pen fallback: darkness alpha, near-black ink. */
+    strong = [];
+    for (var i3 = 0, p3 = 0; i3 < px.length; i3 += 4, p3++){
+      var lum = 0.299*px[i3] + 0.587*px[i3+1] + 0.114*px[i3+2];
+      var a3 = Math.max(0, Math.min(255, (140 - lum) * 4));
+      alpha[p3] = a3;
+      if (a3 > 40) strong.push(p3);
+    }
+    inkR = 25; inkG = 25; inkB = 25;
   }
   if (strong.length < 50) return null;
-  /* Tight crop: 2-98 percentile of ink pixels drops stray specks/shadow
-     edges so the sign fills the stamp instead of sitting tiny in a block. */
+  /* Crop to bbox of alpha>40 (1-99 percentile drops stray specks,
+     the web equivalent of the manual crop done that evening). */
   var xs = strong.map(function(p){ return p % w; }).sort(function(a,b){return a-b;});
   var ys = strong.map(function(p){ return (p / w) | 0; }).sort(function(a,b){return a-b;});
   function pct(arr, q){ return arr[Math.min(arr.length-1, Math.max(0, Math.floor(q * arr.length)))]; }
-  var pad = 10;
-  var x0 = Math.max(0, pct(xs, 0.02) - pad), x1 = Math.min(w - 1, pct(xs, 0.98) + pad);
-  var y0 = Math.max(0, pct(ys, 0.02) - pad), y1 = Math.min(h - 1, pct(ys, 0.98) + pad);
+  var pad = 8;
+  var x0 = Math.max(0, pct(xs, 0.01) - pad), x1 = Math.min(w - 1, pct(xs, 0.99) + pad);
+  var y0 = Math.max(0, pct(ys, 0.01) - pad), y1 = Math.min(h - 1, pct(ys, 0.99) + pad);
   for (var i2 = 0, p2 = 0; i2 < px.length; i2 += 4, p2++){
-    px[i2]   = Math.min(255, px[i2] * 0.7);
-    px[i2+1] = Math.min(255, px[i2+1] * 0.7);
-    px[i2+2] = Math.min(255, px[i2+2] * 0.9 + 20);
-    px[i2+3] = alpha[p2];
+    px[i2] = inkR; px[i2+1] = inkG; px[i2+2] = inkB; px[i2+3] = alpha[p2];
   }
   ctx.putImageData(data, 0, 0);
   var out = document.createElement("canvas");
