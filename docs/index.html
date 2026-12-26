@@ -1,155 +1,90 @@
 <!DOCTYPE html>
-<html lang="hi">
-<head>
-<meta charset="UTF-8">
+<html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SignStamp — PDF par sign lagao</title>
-<meta name="description" content="Sign ki photo bhejo, PDF daalo, sign lag kar download ho jayega. Free.">
+<meta name="description" content="PDF daalo, sign ki photo daalo, sign lag kar download ho jayega. Free.">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #fff; color: #222; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
-  .wrap { max-width: 640px; margin: 0 auto; padding: 28px 20px 40px; }
-  h1 { font-size: 34px; font-weight: 800; letter-spacing: -.5px; text-align: center; }
-  h1 .stamp { color: #e5322d; }
-  .sub { text-align: center; color: #555; font-size: 17px; margin: 8px 0 6px; }
-  .trust { text-align: center; color: #1a7f37; font-size: 14px; font-weight: 600; margin-bottom: 30px; }
-  .step { margin-bottom: 34px; }
-  .step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-  .num { width: 38px; height: 38px; border-radius: 50%; flex: none; background: #e5322d; color: #fff;
-    font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-  .step.done .num { background: #1a7f37; }
-  .step-title { font-size: 22px; font-weight: 700; }
-  .step-hint { color: #666; font-size: 15px; margin-top: 2px; }
-  .big-btn { display: block; width: 100%; padding: 22px 16px; text-align: center;
-    border: 2px dashed #bbb; border-radius: 14px; background: #fafafa;
-    font-size: 19px; font-weight: 600; color: #222; cursor: pointer; }
-  .big-btn:active { background: #f0f0f0; }
-  .big-btn small { display: block; font-size: 14px; font-weight: 400; color: #777; margin-top: 4px; }
-  input[type=file] { display: none; }
-  .preview-box { display: none; margin-top: 14px; padding: 16px; text-align: center;
-    border: 1px solid #e3e3e3; border-radius: 14px;
-    background: repeating-conic-gradient(#f3f3f3 0% 25%, #fff 0% 50%) 0 0 / 22px 22px; }
-  .preview-box img { max-width: 100%; max-height: 180px; }
-  .file-ok { display: none; margin-top: 12px; font-size: 16px; font-weight: 600; color: #1a7f37; word-break: break-all; }
-  label.field { display: block; font-size: 16px; font-weight: 600; margin: 18px 0 8px; }
-  input[type=text] { width: 100%; padding: 16px; font-size: 18px; border: 2px solid #ccc;
-    border-radius: 12px; outline: none; text-transform: uppercase; }
-  input[type=text]:focus { border-color: #e5322d; }
-  .found-box { display: none; margin-top: 14px; padding: 16px; border-radius: 12px;
-    background: #e6f4ea; color: #14532d; font-size: 16px; font-weight: 600; }
-  .choice-wrap { display: none; margin-top: 14px; }
-  .choice-title { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
-  .choice-btn { display: block; width: 100%; padding: 18px 16px; margin-bottom: 10px;
-    border: 2px solid #ccc; border-radius: 12px; background: #fff;
-    font-size: 19px; font-weight: 700; color: #222; cursor: pointer; text-align: left; }
-  .choice-btn small { display: block; font-size: 14px; font-weight: 400; color: #777; margin-top: 2px; }
-  .choice-btn.selected { border-color: #e5322d; background: #fdf0ef; }
-  #fallbackBox { display: none; margin-top: 14px; padding: 16px; border: 1px solid #e3e3e3;
-    border-radius: 12px; background: #fafafa; }
-  .consent { font-size: 14px; color: #555; text-align: center; margin: 26px 0 12px; }
-  #goBtn { display: block; width: 100%; padding: 22px 16px; border: 0; border-radius: 14px;
-    background: #e5322d; color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; }
-  #goBtn:disabled { background: #d8d8d8; color: #888; cursor: default; }
-  #msg { display: none; margin-top: 16px; padding: 16px; border-radius: 12px; font-size: 16px; }
-  #msg.err { display: block; background: #fdecea; color: #8f1d1d; }
-  #msg.ok { display: block; background: #e6f4ea; color: #14532d; }
-  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid #eee;
-    text-align: center; color: #888; font-size: 13px; }
-  footer a { color: #555; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>Sign<span class="stamp">Stamp</span></h1>
-  <p class="sub">PDF par sign lagao — 1 minute me</p>
-  <p class="trust">Aapki file phone/computer me hi rehti hai. Server par kuch nahi jata.</p>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:#222;line-height:1.45;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:28px 20px 40px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.5px;text-align:center}h1 .stamp{color:#e5322d}
+.sub{text-align:center;color:#555;font-size:17px;margin:8px 0 6px}
+.trust{text-align:center;color:#1a7f37;font-size:14px;font-weight:600;margin-bottom:30px}
+.step{margin-bottom:34px}.step-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.num{width:38px;height:38px;border-radius:50%;flex:none;background:#e5322d;color:#fff;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step.done .num{background:#1a7f37}.step-title{font-size:22px;font-weight:700}.step-hint{color:#666;font-size:15px;margin-top:2px}
+.big-btn{display:block;width:100%;padding:22px 16px;text-align:center;border:2px dashed #bbb;border-radius:14px;background:#fafafa;font-size:19px;font-weight:600;color:#222;cursor:pointer}
+.big-btn:active{background:#f0f0f0}.big-btn small{display:block;font-size:14px;font-weight:400;color:#777;margin-top:4px}
+input[type=file]{display:none}
+.file-ok{display:none;margin-top:12px;font-size:16px;font-weight:600;color:#1a7f37;word-break:break-all}
+.waiting{color:#666;font-size:16px;padding:18px;border:1px solid #e3e3e3;border-radius:14px;background:#fafafa;text-align:center}
+.row{border:2px solid #e3e3e3;border-radius:14px;padding:16px;margin-bottom:12px}
+.row.filled{border-color:#1a7f37;background:#f4fbf5}
+.row-name{font-size:20px;font-weight:800;word-break:break-all}
+.row-sub{color:#777;font-size:14px;margin:2px 0 12px}
+.row-btn{display:block;width:100%;padding:18px 16px;text-align:center;border:0;border-radius:12px;background:#e5322d;color:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.row.filled .row-btn{background:#fff;color:#222;border:2px solid #ccc;padding:12px;font-size:16px}
+.tick{color:#1a7f37;font-weight:800;font-size:17px;margin-bottom:8px}
+.stamp-preview{max-width:100%;max-height:110px;display:block;margin:8px auto;
+ background:repeating-conic-gradient(#f3f3f3 0% 25%,#fff 0% 50%) 0 0/22px 22px;border-radius:8px}
+label.field{display:block;font-size:16px;font-weight:600;margin:6px 0 8px}
+input[type=text]{width:100%;padding:16px;font-size:18px;border:2px solid #ccc;border-radius:12px;outline:none;text-transform:uppercase;margin-bottom:12px}
+input[type=text]:focus{border-color:#e5322d}
+.consent{font-size:14px;color:#555;text-align:center;margin:26px 0 12px}
+#goBtn{display:block;width:100%;padding:22px 16px;border:0;border-radius:14px;background:#e5322d;color:#fff;font-size:21px;font-weight:700;cursor:pointer}
+#goBtn:disabled{background:#d8d8d8;color:#888;cursor:default}
+.go-note{text-align:center;color:#555;font-size:15px;margin-top:10px}
+#msg{display:none;margin-top:16px;padding:16px;border-radius:12px;font-size:16px}
+#msg.err{display:block;background:#fdecea;color:#8f1d1d}#msg.ok{display:block;background:#e6f4ea;color:#14532d}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid #eee;text-align:center;color:#888;font-size:13px}
+footer a{color:#555}
+</style></head><body><div class="wrap">
+<h1>Sign<span class="stamp">Stamp</span></h1>
+<p class="sub">PDF par sign lagao — 1 minute me</p>
+<p class="trust">Aapki file phone/computer me hi rehti hai. Server par kuch nahi jata.</p>
 
-  <section class="step" id="step1">
-    <div class="step-head">
-      <div class="num">1</div>
-      <div>
-        <div class="step-title">Sign ki photo</div>
-        <div class="step-hint">Kagaz par neele ya kaale pen se sign karke photo kheench lo</div>
-      </div>
-    </div>
-    <label class="big-btn" for="signInput">Photo kheenchon ya chuno
-      <small>Camera khulega, ya gallery se photo le lo</small></label>
-    <input type="file" id="signInput" accept="image/*">
-    <div class="preview-box" id="signPreviewBox"><img id="signPreview" alt="Aapka sign"></div>
-    <p class="file-ok" id="signOk"></p>
-  </section>
+<section class="step" id="step1"><div class="step-head"><div class="num">1</div><div>
+<div class="step-title">PDF daalo</div>
+<div class="step-hint">Jis PDF par sign lagana hai, wo chuno. Kiske-kiske sign chahiye, tool khud bata dega.</div>
+</div></div>
+<label class="big-btn" for="pdfInput">PDF chuno<small>Sirf PDF chalegi</small></label>
+<input type="file" id="pdfInput" accept="application/pdf,.pdf">
+<p class="file-ok" id="pdfOk"></p></section>
 
-  <section class="step" id="step2">
-    <div class="step-head">
-      <div class="num">2</div>
-      <div>
-        <div class="step-title">PDF daalo</div>
-        <div class="step-hint">Jis PDF par sign lagana hai, wo chuno — sign ki jagah apne aap mil jayegi</div>
-      </div>
-    </div>
-    <label class="big-btn" for="pdfInput">PDF chuno
-      <small>Sirf PDF chalegi</small></label>
-    <input type="file" id="pdfInput" accept="application/pdf,.pdf">
-    <p class="file-ok" id="pdfOk"></p>
-    <div class="found-box" id="foundBox"></div>
-    <div class="choice-wrap" id="choiceWrap">
-      <p class="choice-title">PDF me ek se zyada sign ki jagah mili. Ye sign kiska hai?</p>
-      <div id="choiceBtns"></div>
-    </div>
-    <div id="fallbackBox">
-      <p style="font-size:16px;font-weight:600">Sign ki jagah apne aap nahi mili.</p>
-      <p class="step-hint" style="margin-top:4px">Koi baat nahi — PDF me naam jaisa chhapa hai, waisa yahan likh do. Sign usi naam ke upar lagega.</p>
-      <label class="field" for="nameInput">PDF me chhapa naam</label>
-      <input type="text" id="nameInput" placeholder="YOUR NAME" autocomplete="off">
-    </div>
-  </section>
+<section class="step" id="step2"><div class="step-head"><div class="num">2</div><div>
+<div class="step-title">Sign lagao</div>
+<div class="step-hint">Har naam ke neeche usi bande ke sign ki photo daalo. Ek, do, ya saare — jitne bharoge utne lag jayenge.</div>
+</div></div>
+<div id="rows"><p class="waiting">Pehle upar PDF daalo — phir yahan sign wale naam aa jayenge.</p></div>
+</section>
 
-  <section class="step" id="step3">
-    <div class="step-head">
-      <div class="num">3</div>
-      <div>
-        <div class="step-title">Download karo</div>
-        <div class="step-hint">Sign lag kar PDF download ho jayegi</div>
-      </div>
-    </div>
-    <p class="consent">Dhyan rahe: sign sirf usi ka lagao jiski marzi ho, aur lene wala (CA/bank) isey maanta ho.</p>
-    <button id="goBtn" disabled>Sign lagao aur download karo</button>
-    <div id="msg"></div>
-  </section>
+<section class="step" id="step3"><div class="step-head"><div class="num">3</div><div>
+<div class="step-title">Download karo</div>
+<div class="step-hint">Sign lag kar PDF download ho jayegi</div>
+</div></div>
+<p class="consent">Dhyan rahe: sign sirf usi ka lagao jiski marzi ho, aur lene wala (CA/bank) isey maanta ho.</p>
+<button id="goBtn" disabled>Sign lagao aur download karo</button>
+<p class="go-note">Jitne sign bharoge, utne lag jayenge. Baaki baad me bhi bhar sakte ho.</p>
+<div id="msg"></div></section>
 
-  <footer>
-    Free hai. MIT license. Ek sign ke liye hai — zyada sign ke liye
-    <a href="https://github.com/harshroy007/signstamp">GitHub par tool</a> dekho.<br>
-    File browser me hi rehti hai, server par nahi jati.
-  </footer>
+<footer>Free hai. MIT license. <a href="https://github.com/harshroy007/signstamp">GitHub par tool</a> dekho.<br>
+File browser me hi rehti hai, server par nahi jati.</footer>
 </div>
-
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 "use strict";
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-var KEYWORDS = {director:1, din:1, signature:1, signatory:1, designation:1,
-                proprietor:1, partner:1, authorised:1, authorized:1};
-var signPngBytes = null, signAspect = 2.5, pdfBytes = null, pdfName = "signed.pdf";
-var pageWords = null;        // [{page, words}] from pdf.js, cached after PDF load
-var detectedGroups = [];     // [{name, spots:[{page,x,x1,yBase,height,score}]}]
-var chosenGroup = null;      // group the user picked (or the only one found)
-var detectionDone = false;
-
-function $(id){ return document.getElementById(id); }
-function showMsg(text, ok){ var m = $("msg"); m.textContent = text; m.className = ok ? "ok" : "err"; }
-function clearMsg(){ var m = $("msg"); m.textContent = ""; m.className = ""; }
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+var KEYWORDS={director:1,din:1,signature:1,signatory:1,designation:1,proprietor:1,partner:1,authorised:1,authorized:1};
+var pdfBytes=null,pdfName="signed.pdf",pageWords=null,signatories=[];
+function $(id){return document.getElementById(id);}
+function showMsg(t,ok){var m=$("msg");m.textContent=t;m.className=ok?"ok":"err";}
+function clearMsg(){var m=$("msg");m.textContent="";m.className="";}
 function refreshGo(){
-  var ready = signPngBytes && pdfBytes && detectionDone &&
-    (chosenGroup || $("nameInput").value.trim());
-  $("goBtn").disabled = !ready;
+  var filled=signatories.filter(function(s){return s.pngBytes;}).length;
+  $("goBtn").disabled=!(pdfBytes&&filled>0);
+  $("step2").classList.toggle("done",filled>0);
 }
-
-/* Step 1: ink extraction — same principle as Python extract.py */
 function extractInk(img){
   var MAX = 1600;
   var scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
@@ -191,118 +126,6 @@ function extractInk(img){
   return out;
 }
 
-$("signInput").addEventListener("change", function(e){
-  var file = e.target.files[0]; if (!file) return;
-  clearMsg();
-  var img = new Image();
-  img.onload = function(){
-    URL.revokeObjectURL(img.src);
-    var stamp = extractInk(img);
-    if (!stamp){
-      signPngBytes = null;
-      showMsg("Photo me sign nahi mila. Gehre pen se bada sign karke, achhi roshni me phir photo lo.", false);
-      refreshGo(); return;
-    }
-    signAspect = stamp.width / stamp.height;
-    $("signPreview").src = stamp.toDataURL("image/png");
-    $("signPreviewBox").style.display = "block";
-    $("signOk").textContent = "Sign mil gaya. Upar dekho, saaf dikh raha hai na?";
-    $("signOk").style.display = "block";
-    $("step1").classList.add("done");
-    stamp.toBlob(function(blob){
-      blob.arrayBuffer().then(function(buf){ signPngBytes = new Uint8Array(buf); refreshGo(); });
-    }, "image/png");
-  };
-  img.onerror = function(){ showMsg("Ye photo khul nahi rahi. Dusri photo chuno.", false); };
-  img.src = URL.createObjectURL(file);
-});
-
-/* Step 2: PDF — load it, then AUTO-find the signature blocks */
-function resetDetection(){
-  pageWords = null; detectedGroups = []; chosenGroup = null; detectionDone = false;
-  $("foundBox").style.display = "none";
-  $("choiceWrap").style.display = "none";
-  $("choiceBtns").innerHTML = "";
-  $("fallbackBox").style.display = "none";
-  $("nameInput").value = "";
-}
-function showDetection(){
-  detectionDone = true;
-  if (detectedGroups.length === 1){
-    chosenGroup = detectedGroups[0];
-    var n = chosenGroup.spots.length;
-    $("foundBox").textContent = "Sign ki jagah mil gayi: " + chosenGroup.name +
-      (n > 1 ? " (" + n + " jagah sign lagega)" : "") + ". Naam likhne ki zaroorat nahi.";
-    $("foundBox").style.display = "block";
-  } else if (detectedGroups.length > 1){
-    $("choiceWrap").style.display = "block";
-    detectedGroups.forEach(function(g){
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "choice-btn";
-      b.textContent = g.name;
-      var small = document.createElement("small");
-      small.textContent = g.spots.length > 1
-        ? g.spots.length + " jagah sign lagega" : "1 jagah sign lagega";
-      b.appendChild(small);
-      b.addEventListener("click", function(){
-        chosenGroup = g;
-        Array.prototype.forEach.call($("choiceBtns").children, function(c){
-          c.classList.remove("selected");
-        });
-        b.classList.add("selected");
-        clearMsg(); refreshGo();
-      });
-      $("choiceBtns").appendChild(b);
-    });
-  } else {
-    $("fallbackBox").style.display = "block";
-  }
-  refreshGo();
-}
-$("pdfInput").addEventListener("change", function(e){
-  var file = e.target.files[0]; if (!file) return;
-  clearMsg(); resetDetection();
-  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf"){
-    pdfBytes = null;
-    showMsg("Ye PDF nahi hai. PDF file chahiye — Word/DOC ho toh pehle PDF bana lo.", false);
-    refreshGo(); return;
-  }
-  file.arrayBuffer().then(function(buf){
-    pdfBytes = new Uint8Array(buf);
-    pdfName = file.name.replace(/\.pdf$/i, "") + "-signed.pdf";
-    $("pdfOk").textContent = "PDF mil gayi: " + file.name + " — sign ki jagah dhoondh raha hoon...";
-    $("pdfOk").style.display = "block";
-    refreshGo();
-    return pdfjsLib.getDocument({data: pdfBytes.slice()}).promise.then(function(doc){
-      var jobs = [];
-      for (var p = 1; p <= doc.numPages; p++){
-        (function(p){
-          jobs.push(doc.getPage(p).then(function(page){
-            return page.getTextContent().then(function(tc){
-              return {page: p - 1, words: wordsFromTextItems(tc.items)};
-            });
-          }));
-        })(p);
-      }
-      return Promise.all(jobs);
-    });
-  }).then(function(pages){
-    pageWords = pages;
-    detectedGroups = detectSignatories(pages);
-    $("pdfOk").textContent = "PDF mil gayi: " + file.name;
-    $("step2").classList.add("done");
-    showDetection();
-  }).catch(function(){
-    /* Scanned/photo PDF or unreadable text: never dead-end, show fallback */
-    pageWords = []; detectedGroups = [];
-    $("pdfOk").textContent = "PDF mil gayi: " + file.name;
-    showDetection();
-    showMsg("PDF ke andar ka text padh nahi paya (scan/photo wali PDF ho sakti hai). Neeche naam likh kar try karo.", false);
-  });
-});
-$("nameInput").addEventListener("input", refreshGo);
-
-/* Step 3: find name blocks + stamp — mirrors stamp.py */
 function wordsFromTextItems(items){
   var words = [];
   items.forEach(function(it){
@@ -322,6 +145,7 @@ function wordsFromTextItems(items){
   });
   return words;
 }
+
 /* DETECT-BEGIN pure functions (no DOM) — tested headlessly in Node */
 function cleanWord(s){ return s.toUpperCase().replace(/^[.,:()]+|[.,:()]+$/g, ""); }
 function findNameSpots(words, name){
@@ -414,6 +238,14 @@ function nameCandidate(seg){
   }
   return {name: tokens.join(" "), tokens: tokens, paren: paren, allCaps: allCaps};
 }
+
+function validSignatoryName(name){
+  var tokens=name.trim().toUpperCase().split(/\s+/).filter(Boolean);
+  var chars=tokens.join("").replace(/[^A-Z]/g,"").length;
+  if(chars<3) return false;
+  if(tokens.length===1 && tokens[0].replace(/[^A-Z]/g,"").length<4) return false;
+  return true;
+}
 function detectSignatories(pagesWords){
   var groups = {};   // normalised name -> {name, tokens, spots:[]}
   pagesWords.forEach(function(pw){
@@ -472,57 +304,135 @@ function detectSignatories(pagesWords){
   merged.forEach(function(g){
     g.spots.sort(function(a, b){ return (a.page - b.page) || (b.yBase - a.yBase); });
   });
-  return merged;
+  return merged.filter(function(g){ return validSignatoryName(g.name); });
 }
-/* DETECT-END */
 
-$("goBtn").addEventListener("click", function(){
-  if (!signPngBytes || !pdfBytes || !detectionDone) return;
-  /* Spots: auto-detected group the user confirmed, else typed-name fallback */
-  var spots = [];
-  if (chosenGroup){
-    spots = chosenGroup.spots;
-  } else {
-    var name = $("nameInput").value.trim();
-    if (!name) return;
-    (pageWords || []).forEach(function(pw){
-      findNameSpots(pw.words, name).forEach(function(s){
-        spots.push({page: pw.page, x: s.x, x1: s.x1, yBase: s.yBase, height: s.height});
-      });
-    });
+
+function makeRow(sig){
+  var row=document.createElement("div");row.className="row";
+  var title=document.createElement("div");title.className="row-name";title.textContent=sig.name||"Sign";
+  var sub=document.createElement("div");sub.className="row-sub";
+  sub.textContent=sig.spots.length>1?sig.spots.length+" jagah sign lagega":"1 jagah sign lagega";
+  row.appendChild(title);row.appendChild(sub);
+  if(sig.fallback){
+    var lab=document.createElement("label");lab.className="field";
+    lab.textContent="PDF me chhapa naam likho";
+    var inp=document.createElement("input");inp.type="text";inp.placeholder="YOUR NAME";inp.autocomplete="off";
+    inp.addEventListener("input",function(){sig.name=inp.value.trim().toUpperCase();title.textContent=sig.name||"Sign";});
+    row.appendChild(lab);row.appendChild(inp);
   }
-  var btn = $("goBtn");
-  btn.disabled = true; btn.textContent = "Sign lag raha hai...";
-  clearMsg();
-  Promise.resolve().then(function(){
-    if (!spots.length) throw new Error("PDF me ye naam nahi mila. Naam bilkul waisa likho jaisa PDF me chhapa hai — spelling check karo.");
-    return PDFLib.PDFDocument.load(pdfBytes).then(function(out){
-      return out.embedPng(signPngBytes).then(function(png){
-        var pages = out.getPages();
-        spots.forEach(function(s){
-          var w = 115, h = w / signAspect;
-          if (h > 40){ h = 40; w = h * signAspect; }
-          pages[s.page].drawImage(png, {x: s.x - 5, y: s.yBase + s.height + 2, width: w, height: h});
-        });
-        return out.save().then(function(bytes){ return {bytes: bytes, total: spots.length}; });
-      });
+  var status=document.createElement("div");row.appendChild(status);
+  var input=document.createElement("input");input.type="file";input.accept="image/*";
+  input.id="sign-"+Math.random().toString(36).slice(2);
+  var btn=document.createElement("label");btn.className="row-btn";btn.htmlFor=input.id;
+  btn.textContent="Iska sign photo daalo";
+  row.appendChild(btn);row.appendChild(input);
+  input.addEventListener("change",function(e){
+    var file=e.target.files[0];if(!file)return;clearMsg();
+    var img=new Image();
+    img.onload=function(){
+      URL.revokeObjectURL(img.src);
+      var stamp=extractInk(img);
+      if(!stamp){showMsg("Photo me sign nahi mila. Gehre pen se bada sign karke, achhi roshni me phir photo lo.",false);return;}
+      sig.aspect=stamp.width/stamp.height;
+      status.innerHTML='<div class="tick">✓ Sign mil gaya</div>';
+      var prev=document.createElement("img");prev.className="stamp-preview";
+      prev.src=stamp.toDataURL("image/png");prev.alt="Sign";
+      status.appendChild(prev);
+      row.classList.add("filled");btn.textContent="Photo badlo";
+      stamp.toBlob(function(blob){
+        blob.arrayBuffer().then(function(buf){sig.pngBytes=new Uint8Array(buf);refreshGo();});
+      },"image/png");
+    };
+    img.onerror=function(){showMsg("Ye photo khul nahi rahi. Dusri photo chuno.",false);};
+    img.src=URL.createObjectURL(file);
+  });
+  return row;
+}
+function renderRows(){
+  var box=$("rows");box.innerHTML="";
+  signatories.forEach(function(sig){box.appendChild(makeRow(sig));});
+  refreshGo();
+}
+$("pdfInput").addEventListener("change",function(e){
+  var file=e.target.files[0];if(!file)return;clearMsg();
+  if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"){
+    pdfBytes=null;showMsg("Ye PDF nahi hai. PDF file chahiye — Word/DOC ho toh pehle PDF bana lo.",false);refreshGo();return;
+  }
+  $("rows").innerHTML='<p class="waiting">PDF padh raha hoon — sign wale naam dhoondh raha hoon...</p>';
+  file.arrayBuffer().then(function(buf){
+    pdfBytes=new Uint8Array(buf);
+    pdfName=file.name.replace(/\.pdf$/i,"")+"-signed.pdf";
+    $("pdfOk").textContent="PDF mil gayi: "+file.name;
+    $("pdfOk").style.display="block";$("step1").classList.add("done");
+    return pdfjsLib.getDocument({data:pdfBytes.slice()}).promise.then(function(doc){
+      var jobs=[];
+      for(var p=1;p<=doc.numPages;p++)(function(p){
+        jobs.push(doc.getPage(p).then(function(page){
+          return page.getTextContent().then(function(tc){
+            return{page:p-1,words:wordsFromTextItems(tc.items)};
+          });
+        }));
+      })(p);
+      return Promise.all(jobs);
     });
-  }).then(function(res){
-    var blob = new Blob([res.bytes], {type: "application/pdf"});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = pdfName;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
-    $("step3").classList.add("done");
-    showMsg("Ho gaya! Sign " + res.total + " jagah laga aur PDF download ho gayi. Bhejne se pehle khol kar dekh lo.", true);
-  }).catch(function(err){
-    showMsg(err && err.message ? err.message : "Kuch gadbad ho gayi. PDF sahi hai na, ek baar phir try karo.", false);
-  }).then(function(){
-    btn.textContent = "Sign lagao aur download karo";
-    refreshGo();
+  }).then(function(pages){
+    pageWords=pages;
+    var groups=detectSignatories(pages);
+    if(groups.length){
+      signatories=groups.map(function(g){return{name:g.name,spots:g.spots,pngBytes:null,aspect:2.5};});
+    }else{
+      signatories=[{name:"",spots:[],pngBytes:null,aspect:2.5,fallback:true}];
+      showMsg("Sign ki jagah apne aap nahi mili. Koi baat nahi — neeche naam likho aur sign photo daalo.",false);
+    }
+    renderRows();
+  }).catch(function(){
+    pageWords=[];signatories=[{name:"",spots:[],pngBytes:null,aspect:2.5,fallback:true}];
+    renderRows();
+    showMsg("PDF ke andar ka text padh nahi paya (scan/photo wali PDF ho sakti hai). Neeche naam likh kar try karo.",false);
   });
 });
-</script>
-</body>
-</html>
+$("goBtn").addEventListener("click",function(){
+  var filled=signatories.filter(function(s){return s.pngBytes;});
+  if(!pdfBytes||!filled.length)return;
+  var btn=$("goBtn");btn.disabled=true;btn.textContent="Sign lag raha hai...";clearMsg();
+  /* Fallback row: resolve spots from typed name now */
+  filled.forEach(function(sig){
+    if(sig.fallback){
+      sig.spots=[];
+      (pageWords||[]).forEach(function(pw){
+        findNameSpots(pw.words,sig.name).forEach(function(s){
+          sig.spots.push({page:pw.page,x:s.x,x1:s.x1,yBase:s.yBase,height:s.height});
+        });
+      });
+    }
+  });
+  var total=filled.reduce(function(n,s){return n+s.spots.length;},0);
+  Promise.resolve().then(function(){
+    if(!total)throw new Error("PDF me ye naam nahi mila. Naam bilkul waisa likho jaisa PDF me chhapa hai — spelling check karo.");
+    return PDFLib.PDFDocument.load(pdfBytes).then(function(out){
+      var pages=out.getPages();
+      var chain=Promise.resolve();
+      filled.forEach(function(sig){
+        chain=chain.then(function(){return out.embedPng(sig.pngBytes);}).then(function(png){
+          sig.spots.forEach(function(s){
+            var w=115,h=w/sig.aspect;
+            if(h>40){h=40;w=h*sig.aspect;}
+            pages[s.page].drawImage(png,{x:s.x-5,y:s.yBase+s.height+2,width:w,height:h});
+          });
+        });
+      });
+      return chain.then(function(){return out.save();});
+    });
+  }).then(function(bytes){
+    var blob=new Blob([bytes],{type:"application/pdf"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=pdfName;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},5000);
+    $("step3").classList.add("done");
+    showMsg("Ho gaya! "+filled.length+" sign, kul "+total+" jagah laga aur PDF download ho gayi. Bhejne se pehle khol kar dekh lo.",true);
+  }).catch(function(err){
+    showMsg(err&&err.message?err.message:"Kuch gadbad ho gayi. PDF sahi hai na, ek baar phir try karo.",false);
+  }).then(function(){btn.textContent="Sign lagao aur download karo";refreshGo();});
+});
+</script></body></html>
