@@ -142,9 +142,18 @@ function extractInk(img){
   return out;
 }
 
+/* Hindi PDFs often extract the ि matra as a stray IPA glyph before its
+   consonant (ɟनदेशक) and sprinkle control chars / ";" for reph.
+   Normalise back to logical Unicode so keyword/name matching works. */
+function normalizeText(s){
+  return s.replace(/[\u0000-\u001F\u007F\u200B-\u200F\uFEFF]/g, "")
+          .replace(/[\u0250-\u02AF]([\u0900-\u097F])/g, "$1\u093F")
+          .replace(/([\u0900-\u097F]);/g, "$1");
+}
 function wordsFromTextItems(items){
   var words = [];
   items.forEach(function(it){
+    it = Object.assign({}, it, {str: normalizeText(it.str || "")});
     if (!it.str || !it.str.trim()) return;
     var x = it.transform[4], yBase = it.transform[5];
     var height = it.height || Math.abs(it.transform[3]) || 10;
@@ -258,6 +267,8 @@ function nameCandidate(seg){
       allCaps = false;   // Devanagari has no case; printed-name bonus still applies
     tokens.push(t);
   }
+  if (tokens.some(function(t){ return /[\u0900-\u097F]/.test(t); }) && tokens.length > 3)
+    return null;   // Hindi name lines are short; long Hindi lines are body text
   return {name: tokens.join(" "), tokens: tokens, paren: paren, allCaps: allCaps};
 }
 
