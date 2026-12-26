@@ -75,7 +75,7 @@ File browser me hi rehti hai, server par nahi jati.</footer>
 <script>
 "use strict";
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-var KEYWORDS={director:1,din:1,signature:1,signatory:1,designation:1,proprietor:1,partner:1,authorised:1,authorized:1,"निदेशक":1,"हस्ताक्षर":1,"साझेदार":1,"प्रोपराइटर":1,"अध्यक्ष":1,"सचिव":1,"गवाह":1,"आवेदक":1,"घोषणाकर्ता":1};
+var KEYWORDS={director:1,witness:1,din:1,signature:1,signatory:1,designation:1,proprietor:1,partner:1,authorised:1,authorized:1,"निदेशक":1,"हस्ताक्षर":1,"साझेदार":1,"प्रोपराइटर":1,"अध्यक्ष":1,"सचिव":1,"गवाह":1,"आवेदक":1,"घोषणाकर्ता":1};
 var pdfBytes=null,pdfName="signed.pdf",pageWords=null,signatories=[];
 function $(id){return document.getElementById(id);}
 function showMsg(t,ok){var m=$("msg");m.textContent=t;m.className=ok?"ok":"err";}
@@ -148,7 +148,8 @@ function extractInk(img){
 function normalizeText(s){
   return s.replace(/[\u0000-\u001F\u007F\u200B-\u200F\uFEFF]/g, "")
           .replace(/[\u0250-\u02AF]([\u0900-\u097F])/g, "$1\u093F")
-          .replace(/([\u0900-\u097F]);/g, "$1");
+          .replace(/([\u0900-\u097F]);/g, "$1")
+          .replace(/([\u0900-\u097F])\u093E\u0930\u094D\u0937/g, "\u0930\u094D$1\u093E");
 }
 function wordsFromTextItems(items){
   var words = [];
@@ -200,14 +201,14 @@ function findNameSpots(words, name){
    Authorised Signatory below it, or a "For <company>" line above it).
    Table mentions (name in a row with numbers/other columns, no keywords
    below) score too low and are dropped. */
-var KW_WEIGHT = {director:2, din:2, signature:2, signatory:2, proprietor:2,
+var KW_WEIGHT = {director:2, witness:2, din:2, signature:2, signatory:2, proprietor:2,
                  partner:2, authorised:1, authorized:1, designation:1,
                  "निदेशक":2, "हस्ताक्षर":2, "साझेदार":2, "प्रोपराइटर":2,
                  "अध्यक्ष":2, "सचिव":2, "गवाह":2, "आवेदक":2, "घोषणाकर्ता":2};
 var NOT_NAME = {BOARD:1, DIRECTOR:1, DIRECTORS:1, REPORT:1, STATEMENT:1,
   BALANCE:1, SHEET:1, PROFIT:1, LOSS:1, NOTES:1, COMPANY:1, LIMITED:1,
   PRIVATE:1, LTD:1, PVT:1, INDIA:1, DATE:1, PLACE:1, MUMBAI:1, DELHI:1,
-  SIGNATURE:1, SIGNATORY:1, AUTHORISED:1, AUTHORIZED:1, PROPRIETOR:1,
+  SIGNATURE:1, SIGNATORY:1, WITNESS:1, AUTHORISED:1, AUTHORIZED:1, PROPRIETOR:1,
   PARTNER:1, DESIGNATION:1, DIN:1, FOR:1, THE:1, AND:1, OF:1, TO:1,
   JANUARY:1, FEBRUARY:1, MARCH:1, APRIL:1, MAY:1, JUNE:1, JULY:1,
   AUGUST:1, SEPTEMBER:1, OCTOBER:1, NOVEMBER:1, DECEMBER:1, SHARES:1,
