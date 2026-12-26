@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignStamp — Photo se sign, PDF me khud lag jaye</title>
+<meta name="description" content="SignStamp turns a phone photo of a signature on paper into a clean stamp and places it above the name in a PDF. Free and open source (MIT), made for CA paperwork.">
+<style>
+  :root{
+    --ink:#17202b; --muted:#5a6a7d; --bg:#f7f9fc; --card:#ffffff;
+    --line:#e2e9f2; --brand:#1457d9; --brand-dark:#0d3f9e;
+    --accent:#0a8a5f; --warn-bg:#fff7e6; --warn-line:#e8a317; --warn-ink:#6b4a00;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+    line-height:1.6; font-size:17px;
+  }
+  a{color:var(--brand); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:880px; margin:0 auto; padding:0 20px}
+  header{
+    background:linear-gradient(160deg,#0d2f66 0%,#1457d9 62%,#1d7fe0 100%);
+    color:#fff; padding:52px 0 44px;
+  }
+  .logo{font-size:15px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; opacity:.92}
+  .logo span{font-size:19px; letter-spacing:0; vertical-align:-2px}
+  h1{font-size:clamp(30px,6vw,46px); line-height:1.18; margin:16px 0 14px; font-weight:800}
+  h1 .hi{color:#bfe0ff}
+  .sub{font-size:clamp(17px,2.6vw,20px); color:#e6f0ff; margin:0 0 10px; max-width:42em}
+  .flowline{
+    display:inline-block; margin-top:14px; background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.35); border-radius:999px;
+    padding:8px 16px; font-weight:600; font-size:15px;
+  }
+  .cta-row{display:flex; flex-wrap:wrap; gap:12px; margin-top:26px}
+  .btn{
+    display:inline-block; padding:13px 22px; border-radius:12px; font-weight:700;
+    font-size:16px; line-height:1.2;
+  }
+  .btn-primary{background:#fff; color:var(--brand-dark)}
+  .btn-primary:hover{text-decoration:none; background:#eef4ff}
+  .btn-ghost{border:1.5px solid rgba(255,255,255,.65); color:#fff}
+  .btn-ghost:hover{text-decoration:none; background:rgba(255,255,255,.12)}
+  .free-note{margin-top:14px; font-size:14px; color:#cfe2ff}
+  main{padding:36px 0 8px}
+  section{margin:0 0 40px}
+  h2{font-size:clamp(23px,4vw,30px); line-height:1.25; margin:0 0 10px; font-weight:800}
+  .lead{color:var(--muted); margin:0 0 18px; max-width:44em}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; box-shadow:0 2px 10px rgba(20,50,100,.05);
+  }
+  figure{margin:0}
+  figure img{
+    width:100%; height:auto; display:block; border-radius:12px;
+    border:1px solid var(--line); background:#fff;
+  }
+  figcaption{color:var(--muted); font-size:14px; margin-top:12px; text-align:center}
+  .steps{display:grid; grid-template-columns:1fr; gap:14px}
+  .step{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px 20px 16px; display:flex; gap:16px; align-items:flex-start;
+  }
+  .num{
+    flex:0 0 auto; width:40px; height:40px; border-radius:50%;
+    background:var(--brand); color:#fff; font-weight:800; font-size:18px;
+    display:flex; align-items:center; justify-content:center; margin-top:2px;
+  }
+  .step h3{margin:2px 0 6px; font-size:19px}
+  .step p{margin:0; color:var(--muted)}
+  .step p strong{color:var(--ink)}
+  /* Architecture mini-diagram */
+  .diagram{display:grid; grid-template-columns:1fr; gap:0; align-items:stretch}
+  .lane{display:flex; flex-direction:column; align-items:center}
+  .box{
+    background:#eef4ff; border:1.5px solid #bcd4fb; color:#12305f;
+    border-radius:12px; padding:12px 16px; text-align:center; font-weight:700;
+    width:100%; max-width:360px; font-size:15px; line-height:1.4;
+  }
+  .box small{display:block; font-weight:500; color:var(--muted); font-size:13px; margin-top:2px}
+  .box.final{background:#e7f7f0; border-color:#9fdcc3; color:#07553a}
+  .arrow{color:var(--brand); font-size:22px; line-height:1; padding:7px 0; font-weight:700}
+  .merge-note{text-align:center; color:var(--muted); font-size:14px; margin:10px 0 2px}
+  .grid2{display:grid; grid-template-columns:1fr; gap:14px}
+  .point{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+  .point h3{margin:0 0 6px; font-size:18px}
+  .point p{margin:0; color:var(--muted)}
+  .warn{
+    background:var(--warn-bg); border:2px solid var(--warn-line); border-radius:var(--radius);
+    padding:22px;
+  }
+  .warn h2{color:var(--warn-ink); font-size:22px}
+  .warn ul{margin:10px 0 0; padding-left:22px}
+  .warn li{margin:8px 0}
+  .limits ul{margin:8px 0 0; padding-left:22px; color:var(--muted)}
+  .limits li{margin:8px 0}
+  .limits strong{color:var(--ink)}
+  .get{
+    background:linear-gradient(160deg,#0d2f66,#1457d9); color:#fff;
+    border-radius:var(--radius); padding:28px 24px; text-align:center;
+  }
+  .get h2{color:#fff}
+  .get p{color:#dceaff; margin:0 auto 20px; max-width:36em}
+  .get .btn-primary{font-size:17px; padding:15px 28px}
+  .get .small{font-size:14px; color:#bcd4fb; margin:16px 0 0}
+  footer{padding:28px 0 44px; color:var(--muted); font-size:14px; text-align:center}
+  footer .tag{font-weight:700; color:var(--ink)}
+  @media (min-width:720px){
+    .steps{grid-template-columns:repeat(3,1fr)}
+    .step{flex-direction:column}
+    .grid2{grid-template-columns:1fr 1fr}
+    .diagram{grid-template-columns:1fr 1fr; column-gap:28px}
+    .diagram .join{grid-column:1 / -1; display:flex; flex-direction:column; align-items:center}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo"><span>🪄</span> SignStamp</div>
+    <h1>Paperwork still runs on WhatsApp and <span class="hi">“sign ASAP.”</span></h1>
+    <p class="sub">Photo se sign, PDF me khud lag jaye. Send a phone photo of a signature on paper — SignStamp cleans it into a stamp and places it above the name in the PDF. Every page, every signatory.</p>
+    <div><span class="flowline">📷 Signature photo &nbsp;→&nbsp; clean stamp &nbsp;→&nbsp; signed PDF</span></div>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/harshroy007/signstamp">Get it free on GitHub</a>
+      <a class="btn btn-ghost" href="#how">See how it works ↓</a>
+    </div>
+    <p class="free-note">Free and open source (MIT licence). No sign-up. Works on your own computer — documents stay with you.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section aria-labelledby="demo-h">
+    <h2 id="demo-h">Dekhiye, aisa dikhta hai</h2>
+    <p class="lead">A sample document, signed automatically. The signature sits right above the printed name — and the same name inside a table is left alone.</p>
+    <div class="card">
+      <figure>
+        <img src="preview.jpg" alt="Demo preview: a sample PDF page with signatures stamped automatically above the printed names">
+        <figcaption>Demo with sample data — no real documents or signatures.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="how-h">
+    <h2 id="how-h">How it works — 3 steps</h2>
+    <p class="lead">No printing. No scanning. No running around for a two-second signature.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <div>
+          <h3>Photo bhejo</h3>
+          <p>Sign on plain paper with a <strong>blue or black pen</strong>. Take a straight phone photo in good light and send it — WhatsApp is fine.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <div>
+          <h3>Stamp ban jata hai</h3>
+          <p>SignStamp removes the paper, lines and shadow. Only the ink remains, as a <strong>clean transparent stamp</strong>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <div>
+          <h3>PDF me lag jata hai</h3>
+          <p>It finds each signature block in the PDF and stamps <strong>above the name</strong>. You review the signed PDF, then send it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="arch-h">
+    <h2 id="arch-h">Under the hood, simply</h2>
+    <p class="lead">Two things happen at once, then they meet.</p>
+    <div class="card">
+      <div class="diagram">
+        <div class="lane">
+          <div class="box">📷 Signature photo<small>ink on paper</small></div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="box">Ink extraction<small>paper, lines &amp; shadow removed</small></div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="box">Transparent PNG stamp</div>
+        </div>
+        <div class="lane">
+          <div class="box">📄 Unsigned PDF</div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="box">Find signature blocks<small>reads the PDF text and where each word sits</small></div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="box">Name + signature block nearby?<small>names inside tables are skipped</small></div>
+        </div>
+        <div class="join">
+          <p class="merge-note">stamp + signature spots</p>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="box">Stamp above the name<small>every matching page</small></div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="box final">✅ Signed PDF<small>you review it, then send</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ca-h">
+    <h2 id="ca-h">For CA offices</h2>
+    <p class="lead">One document is easy. Fifty clients, every week, is the real work. That is where SignStamp helps.</p>
+    <div class="grid2">
+      <div class="point">
+        <h3>👥 Many clients, many documents</h3>
+        <p>Each client sends one signature photo. Stamp it across their documents and pages in one go — no print-sign-scan-merge cycle for every file.</p>
+      </div>
+      <div class="point">
+        <h3>🧾 A clear record</h3>
+        <p>Every stamp is reported with its page and position, so your office can verify exactly where each signature was placed before anything is sent.</p>
+      </div>
+      <div class="point">
+        <h3>📱 Clients already have WhatsApp</h3>
+        <p>Nothing new for the client to install or learn. “Kagaz par sign karke photo bhej dijiye” — that is the whole instruction.</p>
+      </div>
+      <div class="point">
+        <h3>🔒 Documents stay in your office</h3>
+        <p>SignStamp runs on your own computer. Client PDFs and signature photos are not uploaded to any website.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="warn" aria-labelledby="consent-h">
+    <h2 id="consent-h">⚠️ Consent first — please read</h2>
+    <ul>
+      <li><strong>Only stamp a signature with the signatory’s clear consent</strong>, for the specific documents they agreed to sign. Anything else is forgery.</li>
+      <li><strong>Check the recipient accepts this.</strong> Some filings need a wet-ink original or a digital signature certificate (DSC). Ask before you rely on it.</li>
+      <li><strong>The stamp file is the signature.</strong> Anyone holding it can reuse it. Keep it private, keep a record of consent, and <strong>delete the stamp when the job is done</strong>.</li>
+      <li>This places an image of a signature. It is <strong>not a cryptographic digital signature</strong> and does not by itself prove who signed.</li>
+    </ul>
+  </section>
+
+  <section class="limits" aria-labelledby="limits-h">
+    <h2 id="limits-h">Honest limits (v0.1)</h2>
+    <div class="card">
+      <ul>
+        <li><strong>Scanned / photo-only PDFs</strong> have no readable text inside, so automatic placement cannot find the name — manual placement is available instead.</li>
+        <li><strong>Very faint signatures</strong> (pencil, light gel pen) may need a settings adjustment. Blue pen, big and clear, works best.</li>
+        <li>The <strong>printed name must match</strong> the name you give the tool.</li>
+        <li>It is a <strong>small command-line tool</strong> today — no web upload page yet. A technically comfortable person in the office can set it up in about 10 minutes.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="get" aria-labelledby="get-h">
+    <h2 id="get-h">Try it — it’s free</h2>
+    <p>SignStamp is open source under the MIT licence. Download it, run the built-in demo with sample data, and see it sign a document end to end.</p>
+    <a class="btn btn-primary" href="https://github.com/harshroy007/signstamp">github.com/harshroy007/signstamp</a>
+    <p class="small">Free forever · MIT licence · Built in India, for every office whose paperwork says “ASAP”.</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><span class="tag">SignStamp 🪄</span> — ship fast, fail fast.</p>
+    <p>Demo image uses sample data only. Always take the signatory’s consent and review the signed PDF before sending.</p>
+  </div>
+</footer>
+
+</body>
+</html>
