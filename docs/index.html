@@ -75,7 +75,7 @@ File browser me hi rehti hai, server par nahi jati.</footer>
 <script>
 "use strict";
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-var KEYWORDS={director:1,din:1,signature:1,signatory:1,designation:1,proprietor:1,partner:1,authorised:1,authorized:1};
+var KEYWORDS={director:1,din:1,signature:1,signatory:1,designation:1,proprietor:1,partner:1,authorised:1,authorized:1,"निदेशक":1,"हस्ताक्षर":1,"साझेदार":1,"प्रोपराइटर":1,"अध्यक्ष":1,"सचिव":1,"गवाह":1,"आवेदक":1,"घोषणाकर्ता":1};
 var pdfBytes=null,pdfName="signed.pdf",pageWords=null,signatories=[];
 function $(id){return document.getElementById(id);}
 function showMsg(t,ok){var m=$("msg");m.textContent=t;m.className=ok?"ok":"err";}
@@ -163,7 +163,7 @@ function wordsFromTextItems(items){
 }
 
 /* DETECT-BEGIN pure functions (no DOM) — tested headlessly in Node */
-function cleanWord(s){ return s.toUpperCase().replace(/^[.,:()]+|[.,:()]+$/g, ""); }
+function cleanWord(s){ return s.toUpperCase().replace(/^[.,:()।]+|[.,:()।]+$/g, ""); }
 function findNameSpots(words, name){
   var target = name.trim().toUpperCase().split(/\s+/).map(cleanWord);
   var upper = words.map(function(w){ return cleanWord(w.text); });
@@ -192,7 +192,9 @@ function findNameSpots(words, name){
    Table mentions (name in a row with numbers/other columns, no keywords
    below) score too low and are dropped. */
 var KW_WEIGHT = {director:2, din:2, signature:2, signatory:2, proprietor:2,
-                 partner:2, authorised:1, authorized:1, designation:1};
+                 partner:2, authorised:1, authorized:1, designation:1,
+                 "निदेशक":2, "हस्ताक्षर":2, "साझेदार":2, "प्रोपराइटर":2,
+                 "अध्यक्ष":2, "सचिव":2, "गवाह":2, "आवेदक":2, "घोषणाकर्ता":2};
 var NOT_NAME = {BOARD:1, DIRECTOR:1, DIRECTORS:1, REPORT:1, STATEMENT:1,
   BALANCE:1, SHEET:1, PROFIT:1, LOSS:1, NOTES:1, COMPANY:1, LIMITED:1,
   PRIVATE:1, LTD:1, PVT:1, INDIA:1, DATE:1, PLACE:1, MUMBAI:1, DELHI:1,
@@ -200,10 +202,13 @@ var NOT_NAME = {BOARD:1, DIRECTOR:1, DIRECTORS:1, REPORT:1, STATEMENT:1,
   PARTNER:1, DESIGNATION:1, DIN:1, FOR:1, THE:1, AND:1, OF:1, TO:1,
   JANUARY:1, FEBRUARY:1, MARCH:1, APRIL:1, MAY:1, JUNE:1, JULY:1,
   AUGUST:1, SEPTEMBER:1, OCTOBER:1, NOVEMBER:1, DECEMBER:1, SHARES:1,
-  SHARE:1, CAPITAL:1, TOTAL:1, NAME:1, ADDRESS:1, REGISTERED:1, OFFICE:1};
+  SHARE:1, CAPITAL:1, TOTAL:1, NAME:1, ADDRESS:1, REGISTERED:1, OFFICE:1,
+  "निदेशक":1, "हस्ताक्षर":1, "साझेदार":1, "प्रोपराइटर":1, "अध्यक्ष":1,
+  "सचिव":1, "गवाह":1, "आवेदक":1, "घोषणाकर्ता":1, "दिनांक":1, "स्थान":1,
+  "नाम":1, "पता":1, "कंपनी":1, "दस्तावेज़":1, "नमूना":1};
 
 function kwOf(text){
-  var k = text.toLowerCase().replace(/^[.,:()\-]+|[.,:()\-]+$/g, "");
+  var k = text.toLowerCase().replace(/^[.,:()।\-]+|[.,:()।\-]+$/g, "");
   return KW_WEIGHT[k] ? k : null;
 }
 /* Group words into lines (same baseline), then split each line into
@@ -245,11 +250,12 @@ function nameCandidate(seg){
     var raw = seg.words[i].text;
     if (/[()]/.test(raw)) paren = true;
     var t = cleanWord(raw);
-    if (!/^[A-Z][A-Z.'\-]*$/.test(t)) return null;      // letters only, no digits
+    var deva = /^[\u0900-\u097F]+$/.test(t);          // Hindi (Devanagari) name
+    if (!deva && !/^[A-Z][A-Z.'\-]*$/.test(t)) return null;  // letters only, no digits
     if (NOT_NAME[t]) return null;
     if (t.length < 2 && !/\./.test(raw)) return null;   // lone letter, not initial
-    if (raw.replace(/[^A-Za-z]/g, "") !== raw.replace(/[^A-Za-z]/g, "").toUpperCase())
-      allCaps = false;
+    if (!deva && raw.replace(/[^A-Za-z]/g, "") !== raw.replace(/[^A-Za-z]/g, "").toUpperCase())
+      allCaps = false;   // Devanagari has no case; printed-name bonus still applies
     tokens.push(t);
   }
   return {name: tokens.join(" "), tokens: tokens, paren: paren, allCaps: allCaps};
@@ -257,6 +263,12 @@ function nameCandidate(seg){
 
 function validSignatoryName(name){
   var tokens=name.trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if(/[\u0900-\u097F]/.test(name)){          // Hindi name
+    var dchars=tokens.join("").replace(/[^\u0900-\u097F]/g,"").length;
+    if(dchars<3) return false;
+    if(tokens.length===1 && tokens[0].replace(/[^\u0900-\u097F]/g,"").length<3) return false;
+    return tokens.every(function(t){ return t.length>=2; });
+  }
   var chars=tokens.join("").replace(/[^A-Z]/g,"").length;
   if(chars<3) return false;
   if(tokens.length===1 && tokens[0].replace(/[^A-Z]/g,"").length<4) return false;
@@ -280,7 +292,7 @@ function detectSignatories(pagesWords){
           var above = w.yBase - seg.yBase;      // "Authorised Signatory:" over name
           if (above > 2 && above < 40 && Math.abs(w.x - seg.x) < 110 &&
               (kw === "signatory" || kw === "signature" || kw === "authorised" ||
-               kw === "authorized") && !seenKw["above:" + kw]){
+               kw === "authorized" || kw === "हस्ताक्षर") && !seenKw["above:" + kw]){
             seenKw["above:" + kw] = 1; score += 2;
           }
         }
