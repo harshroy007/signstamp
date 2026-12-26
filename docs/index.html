@@ -105,7 +105,7 @@ function extractInk(img){
     for (var i = 0, p = 0; i < px.length; i += 4, p++){
       var r = px[i], g = px[i+1], b = px[i+2];
       var score = (b - r) + Math.floor((b - g) / 2);
-      var a = Math.max(0, Math.min(255, (score - off) * 14));
+      var a = Math.max(0, Math.min(255, (score - off) * 28));
       alpha[p] = a;
       if (a > 40) strong.push(p);
     }
