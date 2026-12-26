@@ -93,32 +93,42 @@ function extractInk(img){
   var ctx = cv.getContext("2d", {willReadFrequently:true});
   ctx.drawImage(img, 0, 0, w, h);
   var data = ctx.getImageData(0, 0, w, h), px = data.data;
-  var threshold = 20, strongCount = 0;
-  var rowStrong = new Uint32Array(h), colStrong = new Uint32Array(w);
-  for (var i = 0, p = 0; i < px.length; i += 4, p++){
-    var r = px[i], g = px[i+1], b = px[i+2];
-    var blueScore = (b - r) * 2 + (b - g);
-    var blueAlpha = Math.max(0, Math.min(255, (blueScore - threshold * 2) * 4));
-    if (r > 170) blueAlpha = 0;
-    var dark = 110 - Math.max(r, g, b);
-    var darkAlpha = Math.max(0, Math.min(255, dark * 5));
-    if (Math.abs(b - r) >= 25) darkAlpha = 0;
-    var a = Math.max(blueAlpha, darkAlpha);
-    px[i] = Math.min(255, r * 0.7);
-    px[i+1] = Math.min(255, g * 0.7);
-    px[i+2] = Math.min(255, b * 0.9 + 20);
-    px[i+3] = a;
-    if (a > 120){ strongCount++; rowStrong[(p / w) | 0]++; colStrong[p % w]++; }
+  /* Strict ink rules (learned from real photos): blue pen needs STRONG blue
+     dominance (b-r large) + blue above green + not bright; black pen needs
+     very dark AND neutral. Shadow / blue-tinted paper fails both.
+     If ink still covers >20% of the photo, it is background, not ink:
+     raise thresholds and retry. */
+  var levels = [[35,95],[45,85],[55,75],[70,65],[90,55]];
+  var alpha = new Uint8Array(w*h), strong = [];
+  for (var L = 0; L < levels.length; L++){
+    var bt = levels[L][0], dt = levels[L][1];
+    strong = [];
+    for (var i = 0, p = 0; i < px.length; i += 4, p++){
+      var r = px[i], g = px[i+1], b = px[i+2];
+      var ba = (b - g >= 12 && r <= 155) ? Math.max(0, Math.min(255, ((b - r) - bt) * 6)) : 0;
+      var da = (Math.abs(b - r) < 18 && Math.abs(g - r) < 18)
+        ? Math.max(0, Math.min(255, (dt - Math.max(r, g, b)) * 6)) : 0;
+      var a = Math.max(ba, da);
+      alpha[p] = a;
+      if (a > 120) strong.push(p);
+    }
+    if (strong.length / (w*h) <= 0.20) break;
   }
-  if (strongCount < 50) return null;
-  var y0 = 0, y1 = h - 1, x0 = 0, x1 = w - 1;
-  while (y0 < h && rowStrong[y0] < 3) y0++;
-  while (y1 > 0 && rowStrong[y1] < 3) y1--;
-  while (x0 < w && colStrong[x0] < 3) x0++;
-  while (x1 > 0 && colStrong[x1] < 3) x1--;
-  var pad = 8;
-  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
-  x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  if (strong.length < 50) return null;
+  /* Tight crop: 2-98 percentile of ink pixels drops stray specks/shadow
+     edges so the sign fills the stamp instead of sitting tiny in a block. */
+  var xs = strong.map(function(p){ return p % w; }).sort(function(a,b){return a-b;});
+  var ys = strong.map(function(p){ return (p / w) | 0; }).sort(function(a,b){return a-b;});
+  function pct(arr, q){ return arr[Math.min(arr.length-1, Math.max(0, Math.floor(q * arr.length)))]; }
+  var pad = 10;
+  var x0 = Math.max(0, pct(xs, 0.02) - pad), x1 = Math.min(w - 1, pct(xs, 0.98) + pad);
+  var y0 = Math.max(0, pct(ys, 0.02) - pad), y1 = Math.min(h - 1, pct(ys, 0.98) + pad);
+  for (var i2 = 0, p2 = 0; i2 < px.length; i2 += 4, p2++){
+    px[i2]   = Math.min(255, px[i2] * 0.7);
+    px[i2+1] = Math.min(255, px[i2+1] * 0.7);
+    px[i2+2] = Math.min(255, px[i2+2] * 0.9 + 20);
+    px[i2+3] = alpha[p2];
+  }
   ctx.putImageData(data, 0, 0);
   var out = document.createElement("canvas");
   out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
